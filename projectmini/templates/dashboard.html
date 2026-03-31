@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CareerBuild Pro | Resume Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #6366f1; border-radius: 10px; }
+        .preview-container { transform: scale(0.68); transform-origin: top center; }
+        @media (min-width: 1700px) { .preview-container { transform: scale(0.8); } }
+        @media (max-width: 1200px) { .preview-container { transform: scale(0.58); } }
+
+        .bg-animated-dark {
+            background: radial-gradient(1200px 700px at 20% 20%, rgba(99,102,241,0.30), transparent 60%),
+                        radial-gradient(1000px 600px at 80% 25%, rgba(236,72,153,0.18), transparent 55%),
+                        radial-gradient(1100px 700px at 55% 85%, rgba(34,197,94,0.10), transparent 55%),
+                        linear-gradient(120deg, #0f172a, #334155);
+            background-size: 140% 140%;
+            animation: bgShift 18s ease-in-out infinite;
+        }
+        .bg-animated-light {
+            background: radial-gradient(1200px 700px at 15% 20%, rgba(99,102,241,0.14), transparent 60%),
+                        radial-gradient(1000px 600px at 80% 30%, rgba(6,182,212,0.12), transparent 55%),
+                        linear-gradient(120deg, #f8fafc, #e2e8f0);
+            background-size: 140% 140%;
+            animation: bgShift 18s ease-in-out infinite;
+        }
+        @keyframes bgShift {
+            0% { background-position: 0% 0%; }
+            50% { background-position: 100% 70%; }
+            100% { background-position: 0% 0%; }
+        }
+        .blob {
+            position: absolute; width: 460px; height: 460px; border-radius: 9999px;
+            filter: blur(40px); opacity: 0.2; pointer-events: none; mix-blend-mode: screen;
+            animation: blobFloat 15s ease-in-out infinite;
+        }
+        .b1 { background: #6366f1; left: -120px; top: 12%; }
+        .b2 { background: #ec4899; right: -160px; top: 20%; animation-duration: 19s; }
+        .b3 { background: #22c55e; left: 20%; bottom: -200px; animation-duration: 21s; }
+        @keyframes blobFloat {
+            0%, 100% { transform: translate3d(0,0,0) scale(1); }
+            50% { transform: translate3d(36px,-24px,0) scale(1.08); }
+        }
+        @keyframes iconFloat { 0% { transform: translateY(0); opacity: 0; } 50% { opacity: .55; } 100% { transform: translateY(-100vh); opacity: 0; } }
+        .job-icon { position: absolute; bottom: -50px; animation: iconFloat 12s infinite linear; pointer-events: none; font-size: 2rem; color: rgba(255,255,255,0.13); }
+
+        .tmpl-1 { border-top: 15px solid #6366f1; }
+        .tmpl-2 { border-left: 50px solid #1e293b; padding-left: 30px !important; }
+        .tmpl-3 { background: #fafafa; border: 2px solid #000; }
+        .tmpl-7 { background: #1e293b; color: #fff; }
+    </style>
+</head>
+<body id="appBody" class="bg-animated-dark h-screen flex overflow-hidden">
+    <div id="leftNav" class="w-20 bg-slate-800/90 backdrop-blur-md flex flex-col items-center py-8 gap-6 border-r border-slate-700 z-30 text-white">
+        <div class="text-2xl font-bold text-indigo-400 mb-2">CB</div>
+        <button onclick="showTab('personal')" title="Personal" class="p-3 hover:bg-indigo-600 rounded-xl transition">👤</button>
+        <button onclick="showTab('exp')" title="Experience" class="p-3 hover:bg-indigo-600 rounded-xl transition">💼</button>
+        <button onclick="showTab('edu')" title="Education" class="p-3 hover:bg-indigo-600 rounded-xl transition">🎓</button>
+        <button onclick="showTab('projects')" title="Projects" class="p-3 hover:bg-indigo-600 rounded-xl transition">🚀</button>
+        <button onclick="showTab('skills')" title="Skills" class="p-3 hover:bg-indigo-600 rounded-xl transition">🛠️</button>
+        <button onclick="showTab('certs')" title="Certificates" class="p-3 hover:bg-indigo-600 rounded-xl transition">📜</button>
+        <button onclick="showTab('others')" title="Others" class="p-3 hover:bg-indigo-600 rounded-xl transition">⚙️</button>
+        <div class="mt-auto"><a href="#" onclick="logout(); return false;" class="p-3 text-xl" title="Logout">🚪</a></div>
+    </div>
+
+    <div id="editorPanel" class="w-[500px] bg-white/95 backdrop-blur-md text-slate-800 p-8 overflow-y-auto custom-scroll shadow-2xl z-20">
+        <div id="tab-personal" class="tab-content">
+            <h2 class="text-2xl font-bold mb-6">Personal Details</h2>
+            <button onclick="magicFill()" class="w-full mb-6 bg-indigo-50 text-indigo-600 border-2 border-dashed border-indigo-200 p-3 rounded-xl font-bold hover:bg-indigo-100 transition">✨ Magic Auto-Fill</button>
+            <div class="mb-6 p-4 rounded-xl bg-slate-50 border">
+                <p class="text-xs font-bold uppercase text-slate-500 mb-2">Degree Search & Select</p>
+                <input list="degreeOptions" id="degreeSearch" class="w-full border p-2 rounded-lg text-sm mb-3" placeholder="Search and pick degree (e.g. B.Sc Physics)">
+                <datalist id="degreeOptions">
+                    <option value="B.A English"></option>
+                    <option value="B.A History"></option>
+                    <option value="B.Sc Physics"></option>
+                    <option value="B.Sc Chemistry"></option>
+                    <option value="B.Sc Computer Science"></option>
+                    <option value="B.Com"></option>
+                    <option value="BCA"></option>
+                    <option value="B.E Computer Science"></option>
+                    <option value="B.E Mechanical"></option>
+                    <option value="B.Tech Information Technology"></option>
+                    <option value="B.Tech Electrical"></option>
+                </datalist>
+                <p class="text-xs font-bold uppercase text-slate-500 mb-2">Degree Category</p>
+                <div class="grid grid-cols-2 gap-2 text-sm">
+                    <label><input type="checkbox" id="catArts" class="mr-2">Arts</label>
+                    <label><input type="checkbox" id="catScience" class="mr-2">Science</label>
+                    <label><input type="checkbox" id="catEngg" class="mr-2">Engineering</label>
+                    <label><input type="checkbox" id="catCommerce" class="mr-2">Commerce</label>
+                </div>
+            </div>
+            <div class="space-y-4">
+                <div class="flex flex-col"><label class="text-xs font-bold uppercase text-slate-400">Full Name</label><input type="text" id="name" oninput="sync()" class="border-b-2 border-slate-100 py-2 outline-none focus:border-indigo-500" placeholder="John Doe"></div>
+                <div class="flex flex-col"><label class="text-xs font-bold uppercase text-slate-400">Job Title</label><input type="text" id="title" oninput="sync()" class="border-b-2 border-slate-100 py-2 outline-none focus:border-indigo-500" placeholder="Software Developer"></div>
+                <div class="flex flex-col"><label class="text-xs font-bold uppercase text-slate-400">Contact Info</label><input type="text" id="contact" oninput="sync()" class="border-b-2 border-slate-100 py-2 outline-none focus:border-indigo-500" placeholder="Email | Phone | Location"></div>
+                <div class="flex flex-col"><label class="text-xs font-bold uppercase text-slate-400">LinkedIn Profile</label><input type="text" id="linkedin" oninput="sync()" class="border-b-2 border-slate-100 py-2 outline-none focus:border-indigo-500" placeholder="linkedin.com/in/your-profile"></div>
+                <div class="flex flex-col"><label class="text-xs font-bold uppercase text-slate-400">Objective</label><textarea id="summary" oninput="sync()" class="border-2 border-slate-100 p-2 rounded-lg h-24 outline-none focus:border-indigo-500"></textarea></div>
+            </div>
+        </div>
+
+        <div id="tab-exp" class="tab-content hidden">
+            <h2 class="text-2xl font-bold mb-6">Work Experience / Internships</h2>
+            <div id="exp-container" class="space-y-4"></div>
+            <button onclick="addItem('exp')" class="w-full mt-4 bg-slate-100 p-3 rounded-lg font-bold hover:bg-slate-200">+ Add Experience</button>
+        </div>
+
+        <div id="tab-edu" class="tab-content hidden">
+            <h2 class="text-2xl font-bold mb-6">Education (School + College)</h2>
+            <div id="edu-container" class="space-y-4"></div>
+            <button onclick="addItem('edu')" class="w-full mt-4 bg-slate-100 p-3 rounded-lg font-bold hover:bg-slate-200">+ Add Education</button>
+        </div>
+
+        <div id="tab-projects" class="tab-content hidden">
+            <h2 class="text-2xl font-bold mb-6">Projects</h2>
+            <div id="project-container" class="space-y-4"></div>
+            <button onclick="addItem('project')" class="w-full mt-4 bg-slate-100 p-3 rounded-lg font-bold hover:bg-slate-200">+ Add Project</button>
+        </div>
+
+        <div id="tab-skills" class="tab-content hidden">
+            <h2 class="text-2xl font-bold mb-6">Skills + Languages Known</h2>
+            <label class="text-xs font-bold uppercase text-slate-400">Technical Skills</label>
+            <textarea id="skills" oninput="sync()" class="w-full border-2 border-slate-100 p-4 rounded-lg h-32 mb-4" placeholder="Python, Java, SQL, React"></textarea>
+            <label class="text-xs font-bold uppercase text-slate-400">Languages Known</label>
+            <textarea id="languages" oninput="sync()" class="w-full border-2 border-slate-100 p-4 rounded-lg h-24" placeholder="Tamil, English, Hindi"></textarea>
+        </div>
+
+        <div id="tab-certs" class="tab-content hidden">
+            <h2 class="text-2xl font-bold mb-6">Certificates</h2>
+            <div id="cert-container" class="space-y-4"></div>
+            <button onclick="addItem('cert')" class="w-full mt-4 bg-slate-100 p-3 rounded-lg font-bold hover:bg-slate-200">+ Add Certificate</button>
+        </div>
+
+        <div id="tab-others" class="tab-content hidden">
+            <h2 class="text-2xl font-bold mb-6">Settings / Extras</h2>
+            <label class="text-xs font-bold uppercase text-slate-400">Achievements / Activities</label>
+            <textarea id="extras" oninput="sync()" class="w-full border-2 border-slate-100 p-4 rounded-lg h-28 mb-5" placeholder="- Winner, Hackathon&#10;- NSS Volunteer"></textarea>
+
+            <label class="text-xs font-bold uppercase text-slate-400">Template Style</label>
+            <select id="tmplSelect" onchange="changeTmpl()" class="w-full p-3 border-2 rounded-xl mb-4 bg-white">
+                <option value="tmpl-1">Modern Blue</option>
+                <option value="tmpl-2">Executive Sidebar</option>
+                <option value="tmpl-3">Minimalist Border</option>
+                <option value="tmpl-7">Dark Mode Tech</option>
+            </select>
+
+            <div class="grid grid-cols-2 gap-2 mb-4">
+                <button onclick="setTheme('dark')" class="bg-slate-800 text-white p-3 rounded-xl font-bold">Dark Mode</button>
+                <button onclick="setTheme('light')" class="bg-slate-200 text-slate-800 p-3 rounded-xl font-bold">Light Mode</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mb-3">
+                <button onclick="download('pdf')" class="bg-red-500 text-white p-3 rounded-xl font-bold">PDF</button>
+                <button onclick="download('docx')" class="bg-blue-600 text-white p-3 rounded-xl font-bold">DOCX</button>
+                <button onclick="resetAll()" class="bg-slate-700 text-white p-3 rounded-xl font-bold">Reset</button>
+            </div>
+            <p id="downloadStatus" class="text-xs text-slate-500"></p>
+            <p class="mt-8 text-center text-sm font-semibold text-indigo-600">Thank you! Please come again.</p>
+        </div>
+    </div>
+
+    <div class="flex-1 relative overflow-hidden flex justify-center py-10">
+        <div id="animation-bg" class="absolute inset-0 pointer-events-none"></div>
+        <div class="blob b1"></div>
+        <div class="blob b2"></div>
+        <div class="blob b3"></div>
+
+        <div id="resume-preview" class="bg-white w-[210mm] min-h-[297mm] p-[15mm] shadow-2xl tmpl-1 preview-container relative z-10">
+            <div class="mb-8">
+                <h1 id="p-name" class="text-4xl font-black uppercase text-slate-900 tracking-tight">Your Name</h1>
+                <h2 id="p-title" class="text-xl text-indigo-600 font-semibold">Professional Title</h2>
+                <p id="p-contact" class="text-slate-500 mt-2 text-sm border-b pb-4">Contact Details</p>
+                <p id="p-linkedin" class="text-slate-500 mt-1 text-xs"></p>
+            </div>
+            <div id="sec-summary" class="mb-6">
+                <h3 class="text-sm font-black uppercase text-indigo-500 mb-2">Professional Summary</h3>
+                <p id="p-summary" class="text-slate-700 text-sm leading-relaxed"></p>
+            </div>
+            <div class="grid grid-cols-12 gap-8">
+                <div class="col-span-8">
+                    <div id="sec-exp"><h3 class="text-sm font-black uppercase text-indigo-500 mb-4 border-b pb-1">Experience & Internships</h3><div id="p-exp" class="space-y-4"></div></div>
+                    <div id="sec-project" class="mt-8"><h3 class="text-sm font-black uppercase text-indigo-500 mb-4 border-b pb-1">Projects</h3><div id="p-project" class="space-y-4"></div></div>
+                    <div id="sec-cert" class="mt-8"><h3 class="text-sm font-black uppercase text-indigo-500 mb-4 border-b pb-1">Certificates</h3><div id="p-cert" class="space-y-3"></div></div>
+                </div>
+                <div class="col-span-4">
+                    <div id="sec-edu"><h3 class="text-sm font-black uppercase text-indigo-500 mb-4 border-b pb-1">Education</h3><div id="p-edu" class="space-y-3 text-xs"></div></div>
+                    <div id="sec-skills" class="mt-8"><h3 class="text-sm font-black uppercase text-indigo-500 mb-4 border-b pb-1">Technical Skills</h3><p id="p-skills" class="text-slate-700 text-xs leading-loose whitespace-pre-wrap"></p></div>
+                    <div id="sec-languages" class="mt-8"><h3 class="text-sm font-black uppercase text-indigo-500 mb-4 border-b pb-1">Languages Known</h3><p id="p-languages" class="text-slate-700 text-xs leading-loose whitespace-pre-wrap"></p></div>
+                    <div id="sec-extras" class="mt-8"><h3 class="text-sm font-black uppercase text-indigo-500 mb-4 border-b pb-1">Achievements</h3><p id="p-extras" class="text-slate-700 text-xs leading-relaxed whitespace-pre-wrap"></p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let resume = {
+            name: "", title: "", contact: "", linkedin: "", summary: "",
+            exp: [], edu: [], project: [], cert: [],
+            skills: "", languages: "", extras: ""
+        };
+
+        function showTab(id) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + id).classList.remove('hidden');
+        }
+
+        function addItem(type) {
+            const map = {
+                exp: { company: "", role: "", desc: "" },
+                edu: { level: "School", institution: "", degree: "", year: "" },
+                project: { title: "", tech: "", desc: "" },
+                cert: { name: "", issuer: "", year: "" }
+            };
+            resume[type].push({ ...map[type] });
+            renderForms();
+        }
+
+        function updateItem(type, index, field, value) {
+            resume[type][index][field] = value;
+            sync();
+        }
+
+        function renderForms() {
+            document.getElementById('exp-container').innerHTML = resume.exp.map((item, i) => `
+                <div class="p-4 bg-slate-50 rounded-lg border relative">
+                    <button onclick="resume.exp.splice(${i},1); renderForms();" class="absolute top-2 right-2 text-red-400">✕</button>
+                    <input type="text" placeholder="Company Name" oninput="updateItem('exp', ${i}, 'company', this.value)" value="${item.company}" class="w-full mb-2 p-1 text-sm">
+                    <input type="text" placeholder="Role" oninput="updateItem('exp', ${i}, 'role', this.value)" value="${item.role}" class="w-full mb-2 p-1 text-sm">
+                    <textarea placeholder="Description" oninput="updateItem('exp', ${i}, 'desc', this.value)" class="w-full text-xs p-1">${item.desc}</textarea>
+                </div>
+            `).join('');
+
+            document.getElementById('edu-container').innerHTML = resume.edu.map((item, i) => `
+                <div class="p-4 bg-slate-50 rounded-lg border relative">
+                    <button onclick="resume.edu.splice(${i},1); renderForms();" class="absolute top-2 right-2 text-red-400">✕</button>
+                    <select oninput="updateItem('edu', ${i}, 'level', this.value)" class="w-full mb-2 p-1 text-xs border rounded">
+                        <option value="School" ${item.level === 'School' ? 'selected' : ''}>School</option>
+                        <option value="College" ${item.level === 'College' ? 'selected' : ''}>College</option>
+                    </select>
+                    <input type="text" placeholder="Institution Name" oninput="updateItem('edu', ${i}, 'institution', this.value)" value="${item.institution}" class="w-full mb-2 p-1 text-sm">
+                    <input type="text" placeholder="Course / Class / Degree" oninput="updateItem('edu', ${i}, 'degree', this.value)" value="${item.degree}" class="w-full mb-2 p-1 text-xs">
+                    <input type="text" placeholder="Year" oninput="updateItem('edu', ${i}, 'year', this.value)" value="${item.year}" class="w-full p-1 text-xs">
+                </div>
+            `).join('');
+
+            document.getElementById('project-container').innerHTML = resume.project.map((item, i) => `
+                <div class="p-4 bg-slate-50 rounded-lg border relative">
+                    <button onclick="resume.project.splice(${i},1); renderForms();" class="absolute top-2 right-2 text-red-400">✕</button>
+                    <input type="text" placeholder="Project Name" oninput="updateItem('project', ${i}, 'title', this.value)" value="${item.title}" class="w-full mb-2 p-1 text-sm font-bold">
+                    <input type="text" placeholder="Tech Stack" oninput="updateItem('project', ${i}, 'tech', this.value)" value="${item.tech}" class="w-full mb-2 p-1 text-xs">
+                    <textarea placeholder="Description" oninput="updateItem('project', ${i}, 'desc', this.value)" class="w-full text-xs p-1">${item.desc}</textarea>
+                </div>
+            `).join('');
+
+            document.getElementById('cert-container').innerHTML = resume.cert.map((item, i) => `
+                <div class="p-4 bg-slate-50 rounded-lg border relative">
+                    <button onclick="resume.cert.splice(${i},1); renderForms();" class="absolute top-2 right-2 text-red-400">✕</button>
+                    <input type="text" placeholder="Certificate Name" oninput="updateItem('cert', ${i}, 'name', this.value)" value="${item.name}" class="w-full mb-2 p-1 text-sm font-bold">
+                    <input type="text" placeholder="Issuer" oninput="updateItem('cert', ${i}, 'issuer', this.value)" value="${item.issuer}" class="w-full mb-2 p-1 text-xs">
+                    <input type="text" placeholder="Year" oninput="updateItem('cert', ${i}, 'year', this.value)" value="${item.year}" class="w-full p-1 text-xs">
+                </div>
+            `).join('');
+
+            sync();
+        }
+
+        function toggleSection(id, show) {
+            document.getElementById(id).style.display = show ? '' : 'none';
+        }
+
+        function sync() {
+            resume.name = document.getElementById('name').value || "";
+            resume.title = document.getElementById('title').value || "";
+            resume.contact = document.getElementById('contact').value || "";
+            resume.linkedin = document.getElementById('linkedin').value || "";
+            resume.summary = document.getElementById('summary').value || "";
+            resume.skills = document.getElementById('skills').value || "";
+            resume.languages = document.getElementById('languages').value || "";
+            resume.extras = document.getElementById('extras').value || "";
+
+            document.getElementById('p-name').innerText = resume.name || "Your Name";
+            document.getElementById('p-title').innerText = resume.title || "Professional Title";
+            document.getElementById('p-contact').innerText = resume.contact || "Contact Details";
+            document.getElementById('p-linkedin').innerText = resume.linkedin ? ("LinkedIn: " + resume.linkedin) : "";
+            document.getElementById('p-summary').innerText = resume.summary || "";
+            document.getElementById('p-skills').innerText = resume.skills;
+            document.getElementById('p-languages').innerText = resume.languages;
+            document.getElementById('p-extras').innerText = resume.extras;
+
+            document.getElementById('p-exp').innerHTML = resume.exp.map(i => `<div><h4 class="font-bold text-slate-800 text-sm">${i.company || ''}</h4><p class="text-xs text-indigo-600">${i.role || ''}</p><p class="text-xs text-slate-600 mt-1">${i.desc || ''}</p></div>`).join('');
+            document.getElementById('p-edu').innerHTML = resume.edu.map(i => `<div><h4 class="font-bold text-slate-800">${i.institution || ''}</h4><p class="text-indigo-600">${i.level || ''}${i.year ? ' | ' + i.year : ''}</p><p>${i.degree || ''}</p></div>`).join('');
+            document.getElementById('p-project').innerHTML = resume.project.map(i => `<div><h4 class="font-bold text-slate-800 text-sm">${i.title || ''} <span class="text-xs font-normal text-slate-400">${i.tech ? '(' + i.tech + ')' : ''}</span></h4><p class="text-xs text-slate-600 mt-1">${i.desc || ''}</p></div>`).join('');
+            document.getElementById('p-cert').innerHTML = resume.cert.map(i => `<div><h4 class="font-bold text-slate-800 text-sm">${i.name || ''}</h4><p class="text-indigo-600 text-xs">${i.issuer || ''}${i.year ? ' | ' + i.year : ''}</p></div>`).join('');
+
+            toggleSection('sec-summary', !!resume.summary.trim());
+            toggleSection('sec-exp', resume.exp.length > 0);
+            toggleSection('sec-edu', resume.edu.length > 0);
+            toggleSection('sec-project', resume.project.length > 0);
+            toggleSection('sec-cert', resume.cert.length > 0);
+            toggleSection('sec-skills', !!resume.skills.trim());
+            toggleSection('sec-languages', !!resume.languages.trim());
+            toggleSection('sec-extras', !!resume.extras.trim());
+        }
+
+        function categoryText() {
+            const tags = [];
+            if (document.getElementById('catArts').checked) tags.push('Arts');
+            if (document.getElementById('catScience').checked) tags.push('Science');
+            if (document.getElementById('catEngg').checked) tags.push('Engineering');
+            if (document.getElementById('catCommerce').checked) tags.push('Commerce');
+            return tags.join(', ');
+        }
+
+        function magicFill() {
+            const degree = document.getElementById('degreeSearch').value || "Undergraduate Degree";
+            const cats = categoryText();
+            document.getElementById('name').value = "Your Name";
+            document.getElementById('title').value = degree + " Candidate";
+            document.getElementById('contact').value = "you@email.com | +91 90000 00000 | Tamil Nadu, IN";
+            document.getElementById('linkedin').value = "linkedin.com/in/your-profile";
+            document.getElementById('summary').value = "Motivated student with strong academic foundation and practical project skills. Ready to contribute and learn in real-world environments." + (cats ? " Focus areas: " + cats + "." : "");
+            document.getElementById('skills').value = "Problem Solving, Communication, Teamwork, MS Office, Basic Programming";
+            document.getElementById('languages').value = "Tamil, English";
+            document.getElementById('extras').value = "Active learner\nTeam collaboration";
+
+            resume.edu = [
+                { level: "School", institution: "Higher Secondary School", degree: "12th Standard", year: "2022" },
+                { level: "College", institution: "Your College Name", degree: degree, year: "2026" }
+            ];
+            resume.exp = [];
+            resume.project = [];
+            resume.cert = [];
+            renderForms();
+        }
+
+        function changeTmpl() {
+            const preview = document.getElementById('resume-preview');
+            preview.className = "bg-white w-[210mm] min-h-[297mm] p-[15mm] shadow-2xl preview-container relative z-10 " + document.getElementById('tmplSelect').value;
+        }
+
+        async function download(kind) {
+            const status = document.getElementById('downloadStatus');
+            status.innerText = "Preparing download...";
+            try {
+                if (kind === 'pdf') {
+                    const source = document.getElementById('resume-preview').cloneNode(true);
+                    source.style.transform = 'none';
+                    source.style.width = '210mm';
+                    source.style.minHeight = '297mm';
+                    source.style.boxShadow = 'none';
+                    source.style.margin = '0';
+                    source.className = '';
+                    const wrapper = document.createElement('div');
+                    wrapper.style.padding = '0';
+                    wrapper.appendChild(source);
+
+                    await html2pdf().set({
+                        margin: 8,
+                        filename: 'resume.pdf',
+                        image: { type: 'jpeg', quality: 0.98 },
+                        html2canvas: { scale: 2, useCORS: true },
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                    }).from(wrapper).save();
+                } else {
+                    const { Document, Packer, Paragraph, HeadingLevel, TextRun } = docx;
+                    const lines = (txt) => (txt || '').split('\n').map(x => x.trim()).filter(Boolean);
+                    const children = [];
+
+                    children.push(new Paragraph({ text: resume.name || 'Your Name', heading: HeadingLevel.TITLE }));
+                    if (resume.title) children.push(new Paragraph(resume.title));
+                    if (resume.contact) children.push(new Paragraph(resume.contact));
+                    if (resume.linkedin) children.push(new Paragraph(`LinkedIn: ${resume.linkedin}`));
+
+                    if (resume.summary) {
+                        children.push(new Paragraph({ text: 'Professional Summary', heading: HeadingLevel.HEADING_1 }));
+                        children.push(new Paragraph(resume.summary));
+                    }
+                    if (resume.exp.length) {
+                        children.push(new Paragraph({ text: 'Experience & Internships', heading: HeadingLevel.HEADING_1 }));
+                        resume.exp.forEach(i => {
+                            children.push(new Paragraph({ children: [new TextRun({ text: `${i.company || ''} - ${i.role || ''}`, bold: true })] }));
+                            if (i.desc) children.push(new Paragraph(i.desc));
+                        });
+                    }
+                    if (resume.edu.length) {
+                        children.push(new Paragraph({ text: 'Education', heading: HeadingLevel.HEADING_1 }));
+                        resume.edu.forEach(i => children.push(new Paragraph(`${i.institution || ''} - ${i.level || ''} ${i.year ? '| ' + i.year : ''} - ${i.degree || ''}`)));
+                    }
+                    if (resume.project.length) {
+                        children.push(new Paragraph({ text: 'Projects', heading: HeadingLevel.HEADING_1 }));
+                        resume.project.forEach(i => {
+                            children.push(new Paragraph({ children: [new TextRun({ text: `${i.title || ''} ${i.tech ? '(' + i.tech + ')' : ''}`, bold: true })] }));
+                            if (i.desc) children.push(new Paragraph(i.desc));
+                        });
+                    }
+                    if (resume.cert.length) {
+                        children.push(new Paragraph({ text: 'Certificates', heading: HeadingLevel.HEADING_1 }));
+                        resume.cert.forEach(i => children.push(new Paragraph(`${i.name || ''} - ${i.issuer || ''} ${i.year ? '| ' + i.year : ''}`)));
+                    }
+                    if (resume.skills) {
+                        children.push(new Paragraph({ text: 'Technical Skills', heading: HeadingLevel.HEADING_1 }));
+                        lines(resume.skills).forEach(x => children.push(new Paragraph(x)));
+                    }
+                    if (resume.languages) {
+                        children.push(new Paragraph({ text: 'Languages', heading: HeadingLevel.HEADING_1 }));
+                        lines(resume.languages).forEach(x => children.push(new Paragraph(x)));
+                    }
+                    if (resume.extras) {
+                        children.push(new Paragraph({ text: 'Achievements / Activities', heading: HeadingLevel.HEADING_1 }));
+                        lines(resume.extras).forEach(x => children.push(new Paragraph(x)));
+                    }
+
+                    const doc = new Document({ sections: [{ children }] });
+                    const blob = await Packer.toBlob(doc);
+                    saveAs(blob, 'resume.docx');
+                }
+                status.innerText = "Download completed.";
+            } catch {
+                status.innerText = "Download failed.";
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('resume_user');
+            window.location.href = '/templates/login.html';
+        }
+
+        function setTheme(mode) {
+            const body = document.getElementById('appBody');
+            const leftNav = document.getElementById('leftNav');
+            const editor = document.getElementById('editorPanel');
+            if (mode === 'light') {
+                body.classList.remove('bg-animated-dark');
+                body.classList.add('bg-animated-light');
+                leftNav.className = "w-20 bg-white/80 backdrop-blur-md flex flex-col items-center py-8 gap-6 border-r border-slate-300 z-30 text-slate-800";
+                editor.className = "w-[500px] bg-white text-slate-800 p-8 overflow-y-auto custom-scroll shadow-2xl z-20";
+            } else {
+                body.classList.remove('bg-animated-light');
+                body.classList.add('bg-animated-dark');
+                leftNav.className = "w-20 bg-slate-800/90 backdrop-blur-md flex flex-col items-center py-8 gap-6 border-r border-slate-700 z-30 text-white";
+                editor.className = "w-[500px] bg-white/95 backdrop-blur-md text-slate-800 p-8 overflow-y-auto custom-scroll shadow-2xl z-20";
+            }
+        }
+
+        function resetAll() {
+            resume = { name: "", title: "", contact: "", linkedin: "", summary: "", exp: [], edu: [], project: [], cert: [], skills: "", languages: "", extras: "" };
+            ['name','title','contact','linkedin','summary','skills','languages','extras','degreeSearch'].forEach(id => document.getElementById(id).value = "");
+            ['catArts','catScience','catEngg','catCommerce'].forEach(id => document.getElementById(id).checked = false);
+            renderForms();
+            document.getElementById('downloadStatus').innerText = "Form reset successfully.";
+        }
+
+        const bg = document.getElementById('animation-bg');
+        const icons = ['💻','🚀','💼','🎓','📚','🧠','🏆','⚙️'];
+        setInterval(() => {
+            const el = document.createElement('div');
+            el.className = 'job-icon';
+            el.innerText = icons[Math.floor(Math.random() * icons.length)];
+            el.style.left = Math.random() * 100 + '%';
+            el.style.animationDuration = (Math.random() * 6 + 9) + 's';
+            bg.appendChild(el);
+            setTimeout(() => el.remove(), 12000);
+        }, 1300);
+
+        document.addEventListener('mousemove', (e) => {
+            const x = (e.clientX / window.innerWidth - 0.5) * 12;
+            const y = (e.clientY / window.innerHeight - 0.5) * 12;
+            document.querySelectorAll('.blob').forEach((blob, i) => {
+                const m = (i + 1) * 0.6;
+                blob.style.transform = `translate(${x * m}px, ${y * m}px)`;
+            });
+        });
+
+        window.onload = () => {
+            if (!localStorage.getItem('resume_user')) {
+                window.location.href = '/templates/login.html';
+                return;
+            }
+            addItem('edu');
+            sync();
+        };
+    </script>
+</body>
+</html>
